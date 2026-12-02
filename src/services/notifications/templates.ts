@@ -283,7 +283,7 @@ export const TEMPLATES: TemplateRegistry = {
     audience: 'seller', pushClass: 'transactional', channel: 'transactional', push: true,
     build: ({ boostId, productName, amount }) => ({
       title: 'Boost payment successful',
-      body: `Payment of ₹${amount} received. Your boost for ${productName} is now live.`,
+      body: `Payment of ₹${amount} successful. Your boost for ${productName} is now live.`,
       screen: 'boost_paid',
       targetId: boostId,
       dataTitle: productName,
