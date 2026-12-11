@@ -375,6 +375,13 @@ export async function getSellerSettings(userId: string): Promise<NotificationSet
   return profile.notificationSettings;
 }
 
+export async function getSellerSettingsWithBrandIds(
+  userId: string,
+): Promise<{ notificationSettings: NotificationSettings; brandIds: number[] }> {
+  const profile = await requireSellerProfile(userId);
+  return { notificationSettings: profile.notificationSettings, brandIds: profile.brandIds ?? [] };
+}
+
 export async function updateSellerSettings(
   userId: string,
   settings: Partial<NotificationSettings>,
