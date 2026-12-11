@@ -6,7 +6,9 @@ import { useToast } from '../../hooks/useToast';
 import { ApiError } from '../../lib/axios';
 import type { PnlPeriod, PnlSummary, Expense } from '../../types';
 import DatePicker from '../../components/ui/DatePicker';
-import { toDate, toIsoDate } from '../../lib/dateFormat';
+import ExpenseFormModal from '../expenses/ExpenseFormModal';
+import LedgerExpensesModal from './LedgerExpensesModal';
+import { formatShortDate, toIsoDate } from '../../lib/dateFormat';
 
 const EXPENSE_ROW_LIMIT = 100;
 
@@ -38,15 +40,6 @@ function todayIso(): string {
   return toIsoDate(new Date());
 }
 
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function formatPnlDate(value: string | Date | null | undefined): string {
-  if (!value) return '—';
-  const d = toDate(value);
-  if (Number.isNaN(d.getTime())) return '—';
-  return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
-
 export default function Pnl(): JSX.Element {
   const toast = useToast();
 
@@ -61,6 +54,10 @@ export default function Pnl(): JSX.Element {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [totalExpenses, setTotalExpenses] = useState(0);
   const [loadingExpenses, setLoadingExpenses] = useState(true);
+
+  const [addExpenseLedger, setAddExpenseLedger] = useState<{ id: string; name: string } | null>(null);
+  const [viewExpensesLedger, setViewExpensesLedger] = useState<{ id: string; name: string } | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     async function load(): Promise<void> {
@@ -93,17 +90,18 @@ export default function Pnl(): JSX.Element {
       }
     }
     void load();
-  }, [period, fyYear, customFrom, customTo]); // toast is stable
+  }, [period, fyYear, customFrom, customTo, refreshKey]); // toast is stable
 
   const isProfit = (summary?.netProfitLoss ?? 0) >= 0;
 
-  const ledgerRows: { label: string; amount: number | null; id: string }[] = (summary?.expenses ?? []).map(e => ({
+  const ledgerRows: { label: string; amount: number | null; id: string; name: string }[] = (summary?.expenses ?? []).map(e => ({
     id: e.ledgerId,
+    name: e.ledgerName,
     label: `To ${e.ledgerName}`,
     amount: e.amount > 0 ? e.amount : null,
   }));
 
-  const drRows: { label: string; amount: number | null; id?: string }[] = summary
+  const drRows: { label: string; amount: number | null; id?: string; name?: string }[] = summary
     ? [
         ...(summary.openingStockValue > 0
           ? [{ label: 'To Opening Stock', amount: summary.openingStockValue }]
@@ -146,7 +144,7 @@ export default function Pnl(): JSX.Element {
               <h1 className="text-white text-2xl font-bold leading-tight">Profit &amp; Loss</h1>
               {summary && !loadingSummary && (
                 <p className="text-white/70 text-sm mt-0.5">
-                  {formatPnlDate(summary.from)} - {formatPnlDate(summary.to)}
+                  {formatShortDate(summary.from)} – {formatShortDate(summary.to)}
                 </p>
               )}
             </div>
@@ -249,16 +247,19 @@ export default function Pnl(): JSX.Element {
                       <span>Amount</span>
                     </div>
                     <div className="space-y-2 flex-1">
-                      {drRows.map((row, i) => (
-                        <div key={row.id ?? i} className="flex justify-between items-start gap-2 text-sm">
-                          <span className={row.label.startsWith('To Net Profit') ? 'font-semibold text-emerald-600' : 'text-gray-600'}>
-                            {row.label}
-                          </span>
-                          <span className={row.label.startsWith('To Net Profit') ? 'font-semibold text-emerald-600 shrink-0' : 'text-gray-700 shrink-0'}>
-                            {row.amount === null ? '-' : formatCurrency(row.amount)}
-                          </span>
-                        </div>
-                      ))}
+                      {drRows.map((row, i) => {
+                        const ledger = row.id && row.name ? { id: row.id, name: row.name } : null;
+                        return (
+                          <PnlRow
+                            key={ledger?.id ?? i}
+                            label={row.label}
+                            amount={row.amount}
+                            tone={row.label.startsWith('To Net Profit') ? 'profit' : 'default'}
+                            onClick={ledger ? () => setAddExpenseLedger(ledger) : undefined}
+                            onViewExpenses={ledger ? () => setViewExpensesLedger(ledger) : undefined}
+                          />
+                        );
+                      })}
                     </div>
                     <div className="flex justify-between text-sm font-bold text-gray-800 border-t border-gray-200 mt-3 pt-2">
                       <span>Total</span>
@@ -274,14 +275,12 @@ export default function Pnl(): JSX.Element {
                     </div>
                     <div className="space-y-2 flex-1">
                       {crRows.map((row, i) => (
-                        <div key={i} className="flex justify-between text-sm">
-                          <span className={row.label.startsWith('By Net Loss') ? 'font-semibold text-rose-600' : 'text-gray-600'}>
-                            {row.label}
-                          </span>
-                          <span className={row.label.startsWith('By Net Loss') ? 'font-semibold text-rose-600' : 'text-gray-700'}>
-                            {formatCurrency(row.amount)}
-                          </span>
-                        </div>
+                        <PnlRow
+                          key={i}
+                          label={row.label}
+                          amount={row.amount}
+                          tone={row.label.startsWith('By Net Loss') ? 'loss' : 'default'}
+                        />
                       ))}
                     </div>
                     <div className="flex justify-between text-sm font-bold text-gray-800 border-t border-gray-200 mt-3 pt-2">
@@ -315,6 +314,93 @@ export default function Pnl(): JSX.Element {
           </div>
         )}
       </div>
+
+      {addExpenseLedger && (
+        <ExpenseFormModal
+          expense={null}
+          fixedLedger={addExpenseLedger}
+          onSaved={() => {
+            setAddExpenseLedger(null);
+            setRefreshKey(k => k + 1);
+          }}
+          onClose={() => setAddExpenseLedger(null)}
+        />
+      )}
+
+      {viewExpensesLedger && summary && (
+        <LedgerExpensesModal
+          ledger={viewExpensesLedger}
+          from={summary.from}
+          to={summary.to}
+          rangeLabel={`${formatShortDate(summary.from)} – ${formatShortDate(summary.to)}`}
+          onChanged={() => setRefreshKey(k => k + 1)}
+          onClose={() => setViewExpensesLedger(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function PnlRow({
+  label,
+  amount,
+  tone = 'default',
+  onClick,
+  onViewExpenses,
+}: {
+  label: string;
+  amount: number | null;
+  tone?: 'default' | 'profit' | 'loss';
+  onClick?: () => void;
+  onViewExpenses?: () => void;
+}): JSX.Element {
+  const labelCls = tone === 'profit'
+    ? 'font-semibold text-emerald-600'
+    : tone === 'loss'
+    ? 'font-semibold text-rose-600'
+    : 'font-semibold text-gray-800';
+  const amountCls = tone === 'profit'
+    ? 'font-semibold text-emerald-600 shrink-0'
+    : tone === 'loss'
+    ? 'font-semibold text-rose-600 shrink-0'
+    : 'font-bold text-gray-800 shrink-0';
+
+  const content = (
+    <>
+      <span className={`${labelCls} break-words`}>{label}</span>
+      <span className={amountCls}>{amount === null ? '—' : formatCurrency(amount)}</span>
+    </>
+  );
+
+  const pill = onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex flex-1 min-w-0 items-center justify-between gap-2 rounded-full bg-teal-50 px-4 py-2.5 text-sm text-left transition-colors hover:bg-teal-100"
+    >
+      {content}
+    </button>
+  ) : (
+    <span className="flex flex-1 min-w-0 items-center justify-between gap-2 rounded-full bg-teal-50 px-4 py-2.5 text-sm">
+      {content}
+    </span>
+  );
+
+  return (
+    <div className="flex w-full items-center gap-1.5">
+      {pill}
+      {onViewExpenses ? (
+        <button
+          type="button"
+          onClick={onViewExpenses}
+          aria-label={`View expenses for ${label}`}
+          className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-teal-100 hover:text-teal-600"
+        >
+          <ChevronRight size={16} />
+        </button>
+      ) : (
+        <span className="w-6 shrink-0" aria-hidden="true" />
+      )}
     </div>
   );
 }
