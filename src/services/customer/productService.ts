@@ -197,13 +197,7 @@ export async function browseProducts(
   }
 
   if (filters.brandId !== undefined) {
-    const sellerProfiles = await SellerProfile.findAll({
-      where: { brandIds: { [Op.contains]: [filters.brandId] } },
-      attributes: ['userId'],
-    });
-    const sellerIds = sellerProfiles.map(p => p.userId);
-    if (sellerIds.length === 0) return { rows: [], count: 0 };
-    where.sellerId = { [Op.in]: sellerIds };
+    where.brandId = filters.brandId;
   }
 
   if (filters.offerId !== undefined) {
