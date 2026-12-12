@@ -5,6 +5,7 @@ export const addProductSchema = Yup.object({
   description:  Yup.string().required('Description is required')
     .min(10, 'Description must be at least 10 characters'),
   categoryId:   Yup.number().integer().positive('Please select a category').required('Please select a category'),
+  brandId:      Yup.number().integer().positive().nullable().optional(),
   sellingPrice: Yup.number().typeError('Enter a valid price greater than 0').positive('Enter a valid price greater than 0').required('Selling price is required'),
   mrp:          Yup.number().typeError('Enter a valid MRP greater than 0').positive('Enter a valid MRP greater than 0').required('MRP is required')
     .test('mrp-gte-selling-price', 'MRP must be greater than or equal to selling price', function (mrp) {
@@ -54,6 +55,7 @@ export interface AddProductFormValues {
   name: string;
   description: string;
   categoryId: number;
+  brandId: number | null;
   sellingPrice: string;
   mrp: string;
   costPrice: string;

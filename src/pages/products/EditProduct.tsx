@@ -3,7 +3,7 @@ import { useNavigate, useParams, useBlocker } from 'react-router-dom';
 import { useFormik, type FormikHelpers } from 'formik';
 import { ArrowLeft, Camera, X, Plus, Loader2, ChevronDown, ChevronRight, Eye, Star, Info } from 'lucide-react';
 import {
-  getProfile, getSellerProduct, updateProduct, uploadProductImage, createVariant, getProductReviews, getProductLimits,
+  getProfile, getSellerProduct, updateProduct, uploadProductImage, createVariant, getProductReviews, getProductLimits, getSettings,
 } from '../../services/sellerService';
 import { editProductSchema, editProductSchemaSkipStock, type AddProductFormValues } from '../../validation/productSchemas';
 import { useToast } from '../../hooks/useToast';
@@ -20,11 +20,11 @@ import {
 import FormField from '../../components/ui/FormField';
 import AttrInput from '../../components/ui/AttrInput';
 import ConfirmLeaveModal from '../../components/ui/ConfirmLeaveModal';
-import type { SellerCategory, AttributeField, AttributeFieldOption, ProductReview, CategoryLimit } from '../../types';
+import type { SellerCategory, AttributeField, AttributeFieldOption, ProductReview, CategoryLimit, BrandOption } from '../../types';
 import { formatDate } from '../../lib/dateFormat';
 
 const EMPTY_VALUES: AddProductFormValues = {
-  name: '', description: '', categoryId: 0, sellingPrice: '', mrp: '', costPrice: '', stock: '',
+  name: '', description: '', categoryId: 0, brandId: null, sellingPrice: '', mrp: '', costPrice: '', stock: '',
 };
 
 const REVIEWS_PAGE_SIZE = 10;
@@ -44,6 +44,7 @@ export default function EditProduct(): JSX.Element {
   const [pageLoading, setPageLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [categories, setCategories] = useState<SellerCategory[]>([]);
+  const [brands, setBrands] = useState<BrandOption[]>([]);
   const [categoryLimit, setCategoryLimit] = useState<CategoryLimit | null>(null);
   const [primaryImage, setPrimaryImage] = useState<string | null>(null);
   const [primaryImageError, setPrimaryImageError] = useState<string | null>(null);
@@ -84,13 +85,15 @@ export default function EditProduct(): JSX.Element {
   useEffect(() => {
     async function load(): Promise<void> {
       try {
-        const [{ product }, profileData, limitData] = await Promise.all([
+        const [{ product }, profileData, limitData, settingsData] = await Promise.all([
           getSellerProduct(id!),
           getProfile(),
           // the notice is informational — the server still enforces limits on submit
           getProductLimits().catch(() => null),
+          getSettings().catch(() => null),
         ]);
         setCategories(profileData.profile.categories);
+        setBrands(settingsData?.brandList ?? []);
         setCategoryLimit(limitData?.limits.find(l => l.categoryId === product.categoryId) ?? null);
         const allImages = product.images ?? [];
         const primary = allImages[0] ?? null;
@@ -113,6 +116,7 @@ export default function EditProduct(): JSX.Element {
           name:         product.name,
           description:  product.description ?? '',
           categoryId:   product.categoryId,
+          brandId:      product.brandId ?? null,
           sellingPrice: String(product.sellingPrice),
           mrp:          product.mrp      != null ? String(product.mrp)      : '',
           costPrice:    product.costPrice != null ? String(product.costPrice) : '',
@@ -358,6 +362,7 @@ export default function EditProduct(): JSX.Element {
       await updateProduct(id!, {
         name:         values.name,
         description:  values.description,
+        brandId:      values.brandId,
         sellingPrice: Number(values.sellingPrice),
         mrp:          values.mrp      ? Number(values.mrp)      : undefined,
         costPrice:    Number(values.costPrice),
@@ -696,6 +701,30 @@ export default function EditProduct(): JSX.Element {
               </div>
             </FormField>
           </div>
+
+          {/* Brand — optional single selection from the seller's assigned brands */}
+          {brands.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-sm p-4">
+              <FormField label="Brand">
+                <div className="relative">
+                  <select
+                    value={form.values.brandId ?? 0}
+                    onChange={e => {
+                      const id = Number(e.target.value);
+                      void form.setFieldValue('brandId', id > 0 ? id : null);
+                    }}
+                    className={`${inputCls(false)} appearance-none pr-8`}
+                  >
+                    <option value={0}>No brand</option>
+                    {brands.map(brand => (
+                      <option key={brand.id} value={brand.id}>{brand.name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                </div>
+              </FormField>
+            </div>
+          )}
 
           {/* Product Attributes — every field from the category's attributeSchema, in
               schema-defined order (variant and non-variant fields interleaved), matching

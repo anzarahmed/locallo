@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFormik, type FormikHelpers } from 'formik';
 import {
-  ArrowLeft, Camera, X, Plus, Sparkles, Loader2, Info,
+  ArrowLeft, Camera, X, Plus, Sparkles, Loader2, Info, ChevronDown,
 } from 'lucide-react';
 import {
   getProfile, getSettings, uploadProductImage, analyzeProductImage, createProduct, getProductLimits,
@@ -22,7 +22,7 @@ import {
 import FormField from '../../components/ui/FormField';
 import AttrInput from '../../components/ui/AttrInput';
 import CategorySelect from './CategorySelect';
-import type { SellerCategory, AttributeField, AttributeFieldOption, CategoryLimit } from '../../types';
+import type { SellerCategory, AttributeField, AttributeFieldOption, CategoryLimit, BrandOption } from '../../types';
 
 interface AiHint {
   categoryName: string;
@@ -36,6 +36,7 @@ export default function AddProduct(): JSX.Element {
   const toast = useToast();
 
   const [categories, setCategories] = useState<SellerCategory[]>([]);
+  const [brands, setBrands] = useState<BrandOption[]>([]);
   const [limits, setLimits] = useState<Map<number, CategoryLimit>>(new Map());
   const [primaryImage, setPrimaryImage] = useState<string | null>(null);
   const [primaryImageError, setPrimaryImageError] = useState<string | null>(null);
@@ -77,10 +78,11 @@ export default function AddProduct(): JSX.Element {
         // silently ignore — the server still enforces limits on submit
       }
       try {
-        const { notificationSettings } = await getSettings();
+        const { notificationSettings, brandList } = await getSettings();
         setUseAiForPrimaryImage(notificationSettings?.useAiForPrimaryImage ?? false);
+        setBrands(brandList ?? []);
       } catch {
-        // silently ignore — AI hint text just stays hidden
+        // silently ignore — AI hint text and the brand dropdown stay hidden
       }
     }
     void load();
@@ -95,6 +97,7 @@ export default function AddProduct(): JSX.Element {
       name: '',
       description: '',
       categoryId: 0,
+      brandId: null,
       sellingPrice: '',
       mrp: '',
       costPrice: '',
@@ -160,6 +163,7 @@ export default function AddProduct(): JSX.Element {
           name:         s.name ?? '',
           description:  s.description ?? '',
           categoryId:   matchedCat ? s.categoryId! : 0,
+          brandId:      form.values.brandId,
           sellingPrice: form.values.sellingPrice,
           mrp:          form.values.mrp,
           costPrice:    form.values.costPrice,
@@ -319,6 +323,7 @@ export default function AddProduct(): JSX.Element {
         name:         values.name,
         description:  values.description,
         categoryId:   Number(values.categoryId),
+        brandId:      values.brandId,
         sellingPrice: Number(values.sellingPrice),
         mrp:          values.mrp      ? Number(values.mrp)      : undefined,
         costPrice:    Number(values.costPrice),
@@ -658,6 +663,30 @@ export default function AddProduct(): JSX.Element {
             </div>
           </FormField>
         </div>
+
+        {/* Brand — optional single selection from the seller's assigned brands */}
+        {brands.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-sm p-4">
+            <FormField label="Brand">
+              <div className="relative">
+                <select
+                  value={form.values.brandId ?? 0}
+                  onChange={e => {
+                    const id = Number(e.target.value);
+                    void form.setFieldValue('brandId', id > 0 ? id : null);
+                  }}
+                  className={`${inputCls(false)} appearance-none pr-8`}
+                >
+                  <option value={0}>No brand</option>
+                  {brands.map(brand => (
+                    <option key={brand.id} value={brand.id}>{brand.name}</option>
+                  ))}
+                </select>
+                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              </div>
+            </FormField>
+          </div>
+        )}
 
         {/* Product Attributes — every field from the category's attributeSchema, in
             schema-defined order (variant and non-variant fields interleaved), matching

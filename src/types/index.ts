@@ -38,6 +38,11 @@ export interface SellerCategory {
   attributeSchema?: AttributeField[];
 }
 
+export interface BrandOption {
+  id: number;
+  name: string;
+}
+
 export interface ImageAnalysisResult {
   imageUrl: string;
   suggestions: {
@@ -95,6 +100,7 @@ export interface Product {
   thumbnails: string[];
   isActive: boolean;
   categoryId: number;
+  brandId?: number | null;
   category?: SellerCategory;
   attributes?: Record<string, unknown>;
   variants?: Array<{ id: string }>;

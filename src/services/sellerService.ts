@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/axios';
 import { PATHS } from '../api/paths';
-import type { ProfileResponse, ProductsResponse, SellerCategory, Product, ImageAnalysisResult, ProductVariant, DashboardStats, SoldLogsResponse, PurchaseLogsResponse, CategoryLimit, ProductLimitLogsResponse, CustomDayOverride, TopProduct, ProductBoost, ProductReviewsResponse, PaymentsResponse, PaymentStatus, KycDocumentType, KycDocumentsResponse } from '../types';
+import type { ProfileResponse, ProductsResponse, SellerCategory, Product, ImageAnalysisResult, ProductVariant, DashboardStats, SoldLogsResponse, PurchaseLogsResponse, CategoryLimit, ProductLimitLogsResponse, CustomDayOverride, TopProduct, ProductBoost, ProductReviewsResponse, PaymentsResponse, PaymentStatus, KycDocumentType, KycDocumentsResponse, BrandOption } from '../types';
 import type { FilterTab } from '../constants';
 
 export function getDashboardStats(): Promise<DashboardStats> {
@@ -140,7 +140,7 @@ export function clearCustomDay(): Promise<{ customDayOverride: null }> {
   return apiDelete(PATHS.CUSTOM_DAY);
 }
 
-export function getSettings(): Promise<{ notificationSettings: NotificationSettings | null }> {
+export function getSettings(): Promise<{ notificationSettings: NotificationSettings | null; brandList: BrandOption[] }> {
   return apiGet(PATHS.SETTINGS);
 }
 
