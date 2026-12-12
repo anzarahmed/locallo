@@ -279,7 +279,7 @@ export default function Expenses(): JSX.Element {
       {deleteTarget && (
         <ConfirmDeleteModal
           title="Delete this expense?"
-          message={`${deleteTarget.ledger?.name ?? 'Ledger'} — ${formatCurrency(deleteTarget.amount)} will be removed.`}
+          message={`${formatCurrency(deleteTarget.amount)} will be removed from ${deleteTarget.ledger?.name ?? 'Ledger'}.`}
           loading={deleting}
           onConfirm={() => void handleConfirmDelete()}
           onCancel={() => setDeleteTarget(null)}
