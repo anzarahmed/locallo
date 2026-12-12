@@ -664,35 +664,32 @@ export default function AddProduct(): JSX.Element {
           </FormField>
         </div>
 
-        {/* Brand — optional single selection from the seller's assigned brands */}
-        {brands.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-sm p-4">
-            <FormField label="Brand">
-              <div className="relative">
-                <select
-                  value={form.values.brandId ?? 0}
-                  onChange={e => {
-                    const id = Number(e.target.value);
-                    void form.setFieldValue('brandId', id > 0 ? id : null);
-                  }}
-                  className={`${inputCls(false)} appearance-none pr-8`}
-                >
-                  <option value={0}>Select brand</option>
-                  {brands.map(brand => (
-                    <option key={brand.id} value={brand.id}>{brand.name}</option>
-                  ))}
-                </select>
-                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              </div>
-            </FormField>
-          </div>
-        )}
-
-        {/* Product Attributes — every field from the category's attributeSchema, in
+        {/* Brand + Product Attributes — the brand selector sits at the top of the same
+            card, followed by every field from the category's attributeSchema, in
             schema-defined order (variant and non-variant fields interleaved), matching
             the mobile app's Add Product screen */}
-        {attributeSchema.length > 0 && (
+        {((Number(form.values.categoryId) > 0 && brands.length > 0) || attributeSchema.length > 0) && (
           <div className="bg-white rounded-2xl shadow-sm p-4 space-y-4">
+            {Number(form.values.categoryId) > 0 && brands.length > 0 && (
+              <FormField label="Brand">
+                <div className="relative">
+                  <select
+                    value={form.values.brandId ?? 0}
+                    onChange={e => {
+                      const id = Number(e.target.value);
+                      void form.setFieldValue('brandId', id > 0 ? id : null);
+                    }}
+                    className={`${inputCls(false)} appearance-none pr-8`}
+                  >
+                    <option value={0}>Select brand</option>
+                    {brands.map(brand => (
+                      <option key={brand.id} value={brand.id}>{brand.name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                </div>
+              </FormField>
+            )}
             {attributeSchema.map(field => (
               field.isVariant ? (
                 <div key={field.key} className="space-y-4">
