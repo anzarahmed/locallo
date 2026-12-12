@@ -14,6 +14,7 @@ import {
 } from 'sequelize-typescript';
 import { User } from './User';
 import { Category } from './Category';
+import { Brand } from './Brand';
 import { ProductVariant } from './ProductVariant';
 
 @Table({ tableName: 'products', timestamps: true, underscored: true })
@@ -32,6 +33,10 @@ export class Product extends Model {
   @ForeignKey(() => Category)
   @Column(DataType.INTEGER)
   declare categoryId: number;
+
+  @ForeignKey(() => Brand)
+  @Column(DataType.INTEGER)
+  declare brandId: number | null;
 
   @AllowNull(false)
   @Column(DataType.STRING(255))
@@ -85,6 +90,9 @@ export class Product extends Model {
 
   @BelongsTo(() => Category)
   declare category: Category;
+
+  @BelongsTo(() => Brand)
+  declare brand: Brand;
 
   @HasMany(() => ProductVariant)
   declare variants: ProductVariant[];

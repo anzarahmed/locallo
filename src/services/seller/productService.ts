@@ -109,6 +109,7 @@ export async function createProduct(
     const created = await Product.create({
       sellerId,
       categoryId:    data.categoryId,
+      brandId:       data.brandId ?? null,
       name:          data.name,
       description:   data.description,
       sellingPrice:  data.sellingPrice,
@@ -384,6 +385,7 @@ export async function updateSellerProduct(
   const stockDelta = !hasVariants && data.stock !== undefined ? data.stock - stockBefore : 0;
 
   await product.update({
+    ...(data.brandId       !== undefined && { brandId:       data.brandId }),
     ...(data.name          !== undefined && { name:          data.name }),
     ...(data.description   !== undefined && { description:   data.description }),
     ...(data.sellingPrice  !== undefined && { sellingPrice:  data.sellingPrice }),
