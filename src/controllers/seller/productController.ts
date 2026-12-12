@@ -5,6 +5,7 @@ import {
   getPresignedUrlOrNull, signImages,
 } from '../../utils/imageStorage';
 import { parsePagination } from '../../utils/pagination';
+import { Brand } from '../../models/Brand';
 import * as productService from '../../services/seller/productService';
 
 function normalizeRating(obj: Record<string, unknown>): Record<string, unknown> {
@@ -68,7 +69,13 @@ export async function getProducts(req: Request, res: Response): Promise<void> {
 export async function getProduct(req: Request, res: Response): Promise<void> {
   try {
     const product = await productService.getSellerProduct(req.seller!.id, String(req.params.id));
-    const signed = normalizeRating(await withSignedImages(product.toJSON() as Record<string, unknown>));
+    const brandName = product.brandId != null
+      ? (await Brand.findByPk(product.brandId, { attributes: ['name'] }))?.name ?? null
+      : null;
+    const signed = normalizeRating(await withSignedImages({
+      ...(product.toJSON() as Record<string, unknown>),
+      brandName,
+    }));
     sendSuccess(res, { product: signed }, 'Product fetched');
   } catch (err: unknown) {
     handleServiceError(err, res, 'Product not found');
