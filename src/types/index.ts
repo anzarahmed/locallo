@@ -101,6 +101,7 @@ export interface Product {
   isActive: boolean;
   categoryId: number;
   brandId?: number | null;
+  brandName?: string | null;
   category?: SellerCategory;
   attributes?: Record<string, unknown>;
   variants?: Array<{ id: string }>;

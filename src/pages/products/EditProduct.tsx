@@ -715,7 +715,7 @@ export default function EditProduct(): JSX.Element {
                     }}
                     className={`${inputCls(false)} appearance-none pr-8`}
                   >
-                    <option value={0}>No brand</option>
+                    <option value={0}>Select brand</option>
                     {brands.map(brand => (
                       <option key={brand.id} value={brand.id}>{brand.name}</option>
                     ))}
