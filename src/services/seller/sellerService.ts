@@ -417,9 +417,23 @@ export async function clearCustomDay(userId: string): Promise<void> {
 }
 
 export async function updateSellerBrands(id: string, brandIds: number[]): Promise<SellerProfile> {
-  const profile = await requireSellerProfile(id);
-  await profile.update({ brandIds });
-  return profile;
+  return sequelize.transaction(async (t) => {
+    const profile = await SellerProfile.findOne({ where: { userId: id }, transaction: t });
+    if (!profile) {
+      throw Object.assign(new Error('Seller profile not found'), { status: 404 });
+    }
+
+    const removedBrandIds = (profile.brandIds ?? []).filter((brandId) => !brandIds.includes(brandId));
+    if (removedBrandIds.length > 0) {
+      await Product.update(
+        { brandId: null },
+        { where: { sellerId: id, brandId: { [Op.in]: removedBrandIds } }, transaction: t },
+      );
+    }
+
+    await profile.update({ brandIds }, { transaction: t });
+    return profile;
+  });
 }
 
 export async function uploadSellerBrandDocument(
