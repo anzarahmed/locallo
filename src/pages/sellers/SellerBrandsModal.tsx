@@ -108,8 +108,16 @@ export default function SellerBrandsModal({
   async function handleSave(): Promise<void> {
     setSaving(true);
     try {
+      const removedBrandIds = currentBrandIds.filter(id => !selected.includes(id));
       const result = await updateSellerBrands(sellerId, selected);
-      toast.success('Brands updated');
+      if (removedBrandIds.length > 0) {
+        toast.success(
+          `Brand${removedBrandIds.length > 1 ? 's' : ''} unassociated from ${sellerName}. ` +
+          `The brand${removedBrandIds.length > 1 ? 's have' : ' has'} also been removed from this seller's products where ${removedBrandIds.length > 1 ? 'they were' : 'it was'} selected.`,
+        );
+      } else {
+        toast.success('Brands updated');
+      }
       onSaved(result.brandIds, result.brands);
     } catch (err: unknown) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to update brands');
