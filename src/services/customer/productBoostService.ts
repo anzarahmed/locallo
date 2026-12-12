@@ -2,7 +2,6 @@ import { Op, col, where as sequelizeWhere } from 'sequelize';
 import { ProductBoost } from '../../models/ProductBoost';
 import { Product } from '../../models/Product';
 import { ProductVariant } from '../../models/ProductVariant';
-import { SellerProfile } from '../../models/SellerProfile';
 import { OfferProduct } from '../../models/OfferProduct';
 import { notifySafely } from '../notifications/notifyService';
 import { TRENDING_ATTRIBUTES, SELLER_VERIFIED_CONDITION, buildSearchCondition, getSequelizeEscape, inStockCondition } from './productService';
@@ -86,13 +85,7 @@ export async function getEligibleBoosts(params: EligibilityParams): Promise<Elig
   }
 
   if (params.brandId !== undefined) {
-    const sellerProfiles = await SellerProfile.findAll({
-      where: { brandIds: { [Op.contains]: [params.brandId] } },
-      attributes: ['userId'],
-    });
-    const sellerIds = sellerProfiles.map(p => p.userId);
-    if (sellerIds.length === 0) return [];
-    productWhere.sellerId = { [Op.in]: sellerIds };
+    productWhere.brandId = params.brandId;
   }
 
   if (params.search) {
