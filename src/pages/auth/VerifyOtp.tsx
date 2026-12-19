@@ -129,15 +129,12 @@ export default function VerifyOtp(): JSX.Element {
   async function handleResend(): Promise<void> {
     if (cooldown > 0 || !state) return;
     try {
-      //const { requestOtp } = await import('../../services/authService');
-      // TEMPORARY: SMS delivery isn't live yet, so surface the OTP in the toast for testing.
-      // Remove this once MSG91 delivery is confirmed working.
-      const { otp } = await requestOtp(state.countryCode, state.phoneNumber);
+      await requestOtp(state.countryCode, state.phoneNumber);
       setCooldown(RESEND_COOLDOWN);
       setDigits(['', '', '', '']);
       setHasError(false);
       setAttemptsLeft(null);
-      toast.success(`OTP resent successfully: ${otp}`);
+      toast.success('OTP resent successfully');
       inputRefs.current[0]?.focus();
     } catch (err) {
       toast.error(

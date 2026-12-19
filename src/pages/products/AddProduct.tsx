@@ -682,11 +682,9 @@ export default function AddProduct(): JSX.Element {
                     className={`${inputCls(false)} appearance-none pr-8`}
                   >
                     <option value={0} disabled hidden>Select brand</option>
-                    {form.values.brandId && (
-                      <option value={0}>
-                        Not a brand
-                      </option>
-                    )}
+                    <option value={0}>
+                      Not a brand
+                    </option>
                     {brands.map(brand => (
                       <option key={brand.id} value={brand.id}>{brand.name}</option>
                     ))}
