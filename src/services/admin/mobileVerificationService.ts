@@ -15,7 +15,7 @@ function makeKey(countryCode: string, mobile: string): string {
 export async function requestAdminMobileOtp(countryCode: string, mobile: string): Promise<{ otp: string }> {
   const otp = generateOtp();
   otpStore.set(makeKey(countryCode, mobile), { otp, expiresAt: makeOtpExpiresAt() });
-  await sendOtp(countryCode, mobile, otp);
+  await sendOtp(countryCode, mobile, otp, 'SELLER_MOBILE_VERIFICATION');
   return { otp };
 }
 

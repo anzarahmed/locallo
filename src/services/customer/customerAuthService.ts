@@ -54,7 +54,7 @@ export async function requestCustomerOtp(data: RequestOtpInput): Promise<{ otp: 
   assertCanSendOtp(user);
   const otp = generateOtp();
   await recordOtpSent(user, otp);
-  await sendOtp(data.countryCode, data.phoneNumber, otp);
+  await sendOtp(data.countryCode, data.phoneNumber, otp, 'CUSTOMER_LOGIN');
   return { otp };
 }
 
