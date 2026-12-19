@@ -116,7 +116,7 @@ export default function EditProduct(): JSX.Element {
           name:         product.name,
           description:  product.description ?? '',
           categoryId:   product.categoryId,
-          brandId:      product.brandId ?? null,
+          brandId:      product.brandId ?? 0,
           sellingPrice: String(product.sellingPrice),
           mrp:          product.mrp      != null ? String(product.mrp)      : '',
           costPrice:    product.costPrice != null ? String(product.costPrice) : '',
@@ -362,7 +362,7 @@ export default function EditProduct(): JSX.Element {
       await updateProduct(id!, {
         name:         values.name,
         description:  values.description,
-        brandId:      values.brandId,
+        brandId:      values.brandId && values.brandId > 0 ? values.brandId : null,
         sellingPrice: Number(values.sellingPrice),
         mrp:          values.mrp      ? Number(values.mrp)      : undefined,
         costPrice:    Number(values.costPrice),
@@ -715,12 +715,12 @@ export default function EditProduct(): JSX.Element {
                     <select
                       value={form.values.brandId ?? 0}
                       onChange={e => {
-                        const id = Number(e.target.value);
-                        void form.setFieldValue('brandId', id > 0 ? id : null);
+                        const raw = e.target.value;
+                        void form.setFieldValue('brandId', raw === '' ? null : Number(raw));
                       }}
                       className={`${inputCls(false)} appearance-none pr-8`}
                     >
-                    <option value={0} disabled hidden>Select brand</option>
+                    <option value="" disabled hidden>Select Brand</option>
                     <option value={0}>
                       Not a brand
                     </option>

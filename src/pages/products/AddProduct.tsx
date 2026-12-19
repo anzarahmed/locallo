@@ -323,7 +323,7 @@ export default function AddProduct(): JSX.Element {
         name:         values.name,
         description:  values.description,
         categoryId:   Number(values.categoryId),
-        brandId:      values.brandId,
+        brandId:      values.brandId && values.brandId > 0 ? values.brandId : null,
         sellingPrice: Number(values.sellingPrice),
         mrp:          values.mrp      ? Number(values.mrp)      : undefined,
         costPrice:    Number(values.costPrice),
@@ -674,14 +674,14 @@ export default function AddProduct(): JSX.Element {
               <FormField label="Brand">
                 <div className="relative">
                   <select
-                    value={form.values.brandId ?? 0}
+                    value={form.values.brandId ?? ''}
                     onChange={e => {
-                      const id = Number(e.target.value);
-                      void form.setFieldValue('brandId', id > 0 ? id : null);
+                      const raw = e.target.value;
+                      void form.setFieldValue('brandId', raw === '' ? null : Number(raw));
                     }}
                     className={`${inputCls(false)} appearance-none pr-8`}
                   >
-                    <option value={0} disabled hidden>Select brand</option>
+                    <option value="" disabled hidden>Select Brand</option>
                     <option value={0}>
                       Not a brand
                     </option>
