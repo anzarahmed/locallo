@@ -5,8 +5,8 @@ import { sendSuccess, sendError, handleServiceError } from '../../utils/response
 export async function requestOtp(req: Request, res: Response): Promise<void> {
   try {
     const { countryCode, mobile } = req.body as { countryCode: string; mobile: string };
-    const { otp } = await requestAdminMobileOtp(countryCode, mobile);
-    sendSuccess(res, { otp }, 'OTP sent successfully');
+    await requestAdminMobileOtp(countryCode, mobile);
+    sendSuccess(res, { otp: null }, 'OTP sent successfully');
   } catch (err: unknown) {
     const msg = (err as Error).message;
     if (msg?.startsWith('MSG91:')) {

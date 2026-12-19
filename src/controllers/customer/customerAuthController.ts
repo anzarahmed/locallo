@@ -4,8 +4,8 @@ import { sendSuccess, sendError, handleServiceError } from '../../utils/response
 
 export async function requestOtp(req: Request, res: Response): Promise<void> {
   try {
-    const { otp } = await requestCustomerOtp(req.body);
-    sendSuccess(res, { otp }, 'OTP sent successfully');
+    await requestCustomerOtp(req.body);
+    sendSuccess(res, { otp: null }, 'OTP sent successfully');
   } catch (err: unknown) {
     const msg = (err as Error).message;
     if (msg?.startsWith('MSG91:')) {
