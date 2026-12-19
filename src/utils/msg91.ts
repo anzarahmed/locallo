@@ -1,4 +1,4 @@
-const MSG91_OTP_URL = 'https://control.msg91.com/api/v5/otp';
+const MSG91_FLOW_URL = 'https://control.msg91.com/api/v5/flow';
 
 interface Msg91Response {
   type: 'success' | 'error';
@@ -13,17 +13,22 @@ export async function sendOtp(countryCode: string, phoneNumber: string, otp: str
     throw new Error('MSG91 AUTH_KEY or TEMPLATE_ID missing');
   }
 
-  const response = await fetch(MSG91_OTP_URL, {
+  const url = `${MSG91_FLOW_URL}?authkey=${encodeURIComponent(process.env.MSG91_AUTH_KEY)}&accept=application/json&content-type=application/json`;
+
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
-      authkey: process.env.MSG91_AUTH_KEY as string,
       'Content-Type': 'application/json',
+      Accept: 'application/json',
     },
     body: JSON.stringify({
       template_id: process.env.MSG91_TEMPLATE_ID,
-      mobile,
-      otp,
-      DLT_TE_ID: process.env.MSG91_DLT_TEMPLATE_ID,
+      recipients: [
+        {
+          mobiles: mobile,
+          alphanumeric: otp,
+        },
+      ],
     }),
   });
 
