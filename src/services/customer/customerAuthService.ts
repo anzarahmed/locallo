@@ -2,7 +2,7 @@ import type { InferType } from 'yup';
 import { UniqueConstraintError } from 'sequelize';
 import { User } from '../../models/User';
 import { sendOtp } from '../../utils/msg91';
-import { generateOtp } from '../../utils/otp';
+import { generateOtp, isOtpBypassed } from '../../utils/otp';
 import {
   assertCanSendOtp,
   assertNotLocked,
@@ -52,9 +52,11 @@ export async function requestCustomerOtp(data: RequestOtpInput): Promise<{ otp: 
   const user = await findOrCreateCustomer(data.phoneNumber, data.countryCode);
 
   assertCanSendOtp(user);
-  const otp = generateOtp();
+  const otp = generateOtp(data.phoneNumber);
   await recordOtpSent(user, otp);
-  await sendOtp(data.countryCode, data.phoneNumber, otp, 'CUSTOMER_LOGIN');
+  if (!isOtpBypassed(data.phoneNumber)) {
+    await sendOtp(data.countryCode, data.phoneNumber, otp, 'CUSTOMER_LOGIN');
+  }
   return { otp };
 }
 

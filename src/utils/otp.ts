@@ -1,4 +1,16 @@
-export function generateOtp(): string {
+function otpBypassConfig(): { mobile: string; code: string } | null {
+  const mobile = process.env.OTP_BYPASS_MOBILE?.trim();
+  const code = process.env.OTP_BYPASS_CODE?.trim();
+  return mobile && code ? { mobile, code } : null;
+}
+
+export function isOtpBypassed(phoneNumber: string): boolean {
+  return otpBypassConfig()?.mobile === phoneNumber;
+}
+
+export function generateOtp(phoneNumber?: string): string {
+  const bypass = otpBypassConfig();
+  if (phoneNumber && bypass && phoneNumber === bypass.mobile) return bypass.code;
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 

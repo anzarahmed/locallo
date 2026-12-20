@@ -2,7 +2,7 @@ import type { InferType } from 'yup';
 import { User } from '../../models/User';
 import { Session } from '../../models/Session';
 import { sendOtp } from '../../utils/msg91';
-import { generateOtp } from '../../utils/otp';
+import { generateOtp, isOtpBypassed } from '../../utils/otp';
 import {
   assertCanSendOtp,
   assertNotLocked,
@@ -43,9 +43,11 @@ export async function requestSellerOtp(data: RequestOtpInput): Promise<{ otp: st
   const user = await findActiveSeller(data.phoneNumber);
 
   assertCanSendOtp(user);
-  const otp = generateOtp();
+  const otp = generateOtp(data.phoneNumber);
   await recordOtpSent(user, otp);
-  await sendOtp(data.countryCode, data.phoneNumber, otp, 'SELLER_LOGIN');
+  if (!isOtpBypassed(data.phoneNumber)) {
+    await sendOtp(data.countryCode, data.phoneNumber, otp, 'SELLER_LOGIN');
+  }
   return { otp };
 }
 
