@@ -1,8 +1,10 @@
 import bcrypt from 'bcrypt';
 import { Op } from 'sequelize';
+import sequelize from '../../config/database';
 import { Admin } from '../../models/Admin';
 import { Session } from '../../models/Session';
 import type { AdminRole } from '../../types';
+import { clearAdminMfaChallenge } from './adminMfaService';
 
 export interface SubAdminRow {
   id: string;
@@ -91,7 +93,11 @@ export async function updateSubAdmin(
     updates.passwordHash = await bcrypt.hash(data.password, 12);
   }
 
-  await admin.update(updates);
+  const credentialsChanged = Boolean(data.password) || data.email !== admin.email;
+  await sequelize.transaction(async (transaction) => {
+    await admin.update(updates, { transaction });
+    if (credentialsChanged) await clearAdminMfaChallenge(admin.id, transaction);
+  });
   return toRow(admin);
 }
 
@@ -119,6 +125,10 @@ export async function toggleSubAdminStatus(id: string, requesterId: string): Pro
     throw Object.assign(new Error('Sub-admin not found'), { status: 404 });
   }
 
-  await admin.update({ isActive: !admin.isActive });
+  const nextActive = !admin.isActive;
+  await sequelize.transaction(async (transaction) => {
+    await admin.update({ isActive: nextActive }, { transaction });
+    if (!nextActive) await clearAdminMfaChallenge(admin.id, transaction);
+  });
   return toRow(admin);
 }

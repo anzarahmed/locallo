@@ -58,7 +58,7 @@ export async function sendSellerEmail(to: string, content: EmailContent): Promis
 
 export async function sendAdminEmail(to: string, content: EmailContent): Promise<void> {
   await transporter.sendMail({
-    from: `"Loccalo" <${process.env.GMAIL_USER}>`,
+    from: `"Loccalo" <${process.env.SMTP_USER ?? process.env.GMAIL_USER}>`,
     to,
     subject: content.subject,
     html: content.html,

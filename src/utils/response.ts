@@ -17,9 +17,14 @@ export function sendError(
 }
 
 export function handleServiceError(err: unknown, res: Response, fallback = 'Internal server error'): void {
-  const e = err as { message?: string; status?: number; data?: unknown };
-  if (e.data !== undefined) {
-    res.status(e.status ?? 500).json({ success: false, message: e.message ?? fallback, data: e.data });
+  const e = err as { message?: string; status?: number; data?: unknown; errors?: string[] };
+  if (e.data !== undefined || e.errors !== undefined) {
+    res.status(e.status ?? 500).json({
+      success: false,
+      message: e.message ?? fallback,
+      ...(e.errors !== undefined ? { errors: e.errors } : {}),
+      ...(e.data !== undefined ? { data: e.data } : {}),
+    });
     return;
   }
   sendError(res, e.message ?? fallback, e.status ?? 500);

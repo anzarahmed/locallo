@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, logout, forgotPassword, resetPassword } from '../../controllers/admin/adminController';
+import { login, verifyLoginMfa, resendLoginMfa, logout, forgotPassword, resetPassword } from '../../controllers/admin/adminController';
 import { addSeller, getSellers, getSeller, adminEditSeller, removeSeller, patchSellerStatus, patchSellerBrands, uploadKycDocument, uploadSellerPhoto, setKycVerification, rejectKycDocuments, uploadBrandDocument } from '../../controllers/seller/sellerController';
 import { getCategories, addCategory, editCategory, removeCategory, uploadCategoryIcon } from '../../controllers/admin/categoryController';
 import { getMasterCategories, addMasterCategory, editMasterCategory, removeMasterCategory, uploadMasterCategoryIcon } from '../../controllers/admin/masterCategoryController';
@@ -28,7 +28,9 @@ import { validate } from '../../middleware/validate';
 import upload, { uploadIcon, uploadDocument } from '../../middleware/upload';
 import { requireAdmin, requireSuperAdmin, requirePermission } from '../../middleware/auth';
 import { verifyRecaptcha } from '../../middleware/recaptcha';
+import { adminMfaVerifyLimiter, adminMfaResendLimiter } from '../../middleware/adminMfaRateLimit';
 import { adminLoginSchema, forgotPasswordSchema, resetPasswordSchema } from '../../validation/admin/adminSchemas';
+import { adminMfaVerifySchema, adminMfaResendSchema } from '../../validation/admin/adminMfaSchemas';
 import { createSellerSchema, adminUpdateSellerSchema, updateSellerBrandsSchema, rejectKycDocumentsSchema } from '../../validation/seller/sellerSchemas';
 import { createCategorySchema, updateCategorySchema } from '../../validation/admin/categorySchemas';
 import { createMasterCategorySchema, updateMasterCategorySchema } from '../../validation/admin/masterCategorySchemas';
@@ -47,9 +49,11 @@ import { getTestCronJobs, postRunTestCronJob } from '../../controllers/admin/tes
 const router = Router();
 
 // Public auth
-router.post('/login',           validate(adminLoginSchema),     verifyRecaptcha('login'),           login);
-router.post('/forgot-password', validate(forgotPasswordSchema), verifyRecaptcha('forgot_password'), forgotPassword);
-router.post('/reset-password',  validate(resetPasswordSchema),  resetPassword);
+router.post('/login',                  validate(adminLoginSchema),     verifyRecaptcha('login'),           login);
+router.post('/login/mfa/verify',       adminMfaVerifyLimiter, validate(adminMfaVerifySchema), verifyLoginMfa);
+router.post('/login/mfa/resend',       adminMfaResendLimiter, validate(adminMfaResendSchema), verifyRecaptcha('admin_mfa_resend'), resendLoginMfa);
+router.post('/forgot-password',        validate(forgotPasswordSchema), verifyRecaptcha('forgot_password'), forgotPassword);
+router.post('/reset-password',         validate(resetPasswordSchema),  resetPassword);
 
 // Mobile OTP (admin-initiated, any admin role)
 router.post('/mobile/request-otp', requireAdmin, validate(requestMobileOtpSchema), requestMobileOtp);

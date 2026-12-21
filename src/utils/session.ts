@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import type { Transaction } from 'sequelize';
 import { Session } from '../models/Session';
 import { registerPushToken } from '../services/notifications/pushTokenService';
 
@@ -11,7 +12,7 @@ export function hashToken(token: string): string {
 
 export const ADMIN_SESSION_TTL_DAYS = 7;
 
-export async function createAdminSession(adminId: string, role: string): Promise<string> {
+export async function createAdminSession(adminId: string, role: string, transaction?: Transaction): Promise<string> {
   const token = jwt.sign(
     { id: adminId, role },
     process.env.JWT_SECRET as string,
@@ -27,7 +28,7 @@ export async function createAdminSession(adminId: string, role: string): Promise
     tokenHash: hashToken(token),
     deviceType: 'web',
     expiresAt,
-  });
+  }, transaction ? { transaction } : undefined);
 
   return token;
 }

@@ -1,20 +1,14 @@
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
+import sequelize from '../../config/database';
 import { Admin } from '../../models/Admin';
 import { Session } from '../../models/Session';
-import { createAdminSession, hashToken } from '../../utils/session';
+import { hashToken } from '../../utils/session';
 import { sendPasswordResetEmail } from '../../utils/mailer';
+import { clearAdminMfaChallenge, startAdminMfa } from './adminMfaService';
+import type { AdminMfaChallengeResult } from './adminMfaService';
 
-interface LoginResult {
-  token: string;
-  admin: {
-    id: string;
-    email: string;
-    role: string;
-  };
-}
-
-export async function loginAdmin(email: string, password: string): Promise<LoginResult> {
+export async function loginAdmin(email: string, password: string): Promise<AdminMfaChallengeResult> {
   const admin = await Admin.findOne({ where: { email } });
 
   if (!admin || !admin.isActive) {
@@ -26,12 +20,7 @@ export async function loginAdmin(email: string, password: string): Promise<Login
     throw Object.assign(new Error('Invalid credentials'), { status: 401 });
   }
 
-  const token = await createAdminSession(admin.id, admin.role);
-
-  return {
-    token,
-    admin: { id: admin.id, email: admin.email, role: admin.role },
-  };
+  return startAdminMfa(admin);
 }
 
 export async function logoutAdmin(token: string): Promise<void> {
@@ -71,5 +60,11 @@ export async function resetAdminPassword(rawToken: string, newPassword: string):
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
-  await admin.update({ passwordHash, resetToken: null, resetTokenExpiresAt: null });
+  await sequelize.transaction(async (transaction) => {
+    await admin.update(
+      { passwordHash, resetToken: null, resetTokenExpiresAt: null },
+      { transaction },
+    );
+    await clearAdminMfaChallenge(admin.id, transaction);
+  });
 }
