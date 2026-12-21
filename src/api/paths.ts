@@ -1,6 +1,8 @@
 export const PATHS = {
   AUTH: {
     LOGIN:            '/api/admins/login',
+    MFA_VERIFY:       '/api/admins/login/mfa/verify',
+    MFA_RESEND:       '/api/admins/login/mfa/resend',
     LOGOUT:           '/api/admins/logout',
     FORGOT_PASSWORD:  '/api/admins/forgot-password',
     RESET_PASSWORD:   '/api/admins/reset-password',

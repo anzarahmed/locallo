@@ -2,17 +2,19 @@ import axios from 'axios';
 import type { AxiosResponse } from 'axios';
 
 interface ApiSuccess<T> { success: true; data: T }
-interface ApiFail { success: false; message: string; errors?: string[] }
+interface ApiFail { success: false; message: string; errors?: string[]; data?: unknown }
 type ApiEnvelope<T> = ApiSuccess<T> | ApiFail
 
 export class ApiError extends Error {
   readonly status: number;
   readonly errors?: string[];
+  readonly data?: unknown;
 
-  constructor(message: string, status: number, errors?: string[]) {
+  constructor(message: string, status: number, errors?: string[], data?: unknown) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.data = data;
   }
 }
 
@@ -36,7 +38,7 @@ http.interceptors.response.use(
     if (status === 401) {
       window.dispatchEvent(new Event('admin:unauthorized'));
     }
-    return Promise.reject(new ApiError(message, status, data?.errors));
+    return Promise.reject(new ApiError(message, status, data?.errors, data?.data));
   },
 );
 

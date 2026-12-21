@@ -4,18 +4,42 @@ import type { Admin } from '../types';
 
 export type CaptchaVersion = 'v2' | 'v3';
 
-interface LoginResponse {
+export interface MfaChallenge {
+  mfaRequired: true;
+  challengeToken: string;
+  maskedEmail: string;
+  codeExpiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+export interface AdminSession {
   token: string;
   admin: Admin;
 }
 
-export function login(
+export function beginLogin(
   email: string,
   password: string,
   captchaToken?: string,
   captchaVersion?: CaptchaVersion,
-): Promise<LoginResponse> {
-  return apiPost<LoginResponse>(PATHS.AUTH.LOGIN, { email, password, captchaToken, captchaVersion });
+): Promise<MfaChallenge> {
+  return apiPost<MfaChallenge>(PATHS.AUTH.LOGIN, { email, password, captchaToken, captchaVersion });
+}
+
+export function verifyMfa(challengeToken: string, otp: string): Promise<AdminSession> {
+  return apiPost<AdminSession>(PATHS.AUTH.MFA_VERIFY, { challengeToken, otp });
+}
+
+export function resendMfa(
+  challengeToken: string,
+  captchaToken?: string,
+  captchaVersion?: CaptchaVersion,
+): Promise<MfaChallenge> {
+  return apiPost<MfaChallenge>(PATHS.AUTH.MFA_RESEND, {
+    challengeToken,
+    captchaToken,
+    captchaVersion,
+  });
 }
 
 export function forgotPassword(
